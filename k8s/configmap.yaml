@@ -1,0 +1,23 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: videoforge-config
+  namespace: videoforge
+data:
+  VIDEOFORGE_ENV: "production"
+  VIDEOFORGE_DEBUG: "false"
+  VIDEOFORGE_DB_HOST: "postgres"
+  VIDEOFORGE_DB_PORT: "5432"
+  VIDEOFORGE_DB_NAME: "videoforge"
+  VIDEOFORGE_REDIS_HOST: "redis"
+  VIDEOFORGE_REDIS_PORT: "6379"
+  VIDEOFORGE_OUTPUT_DIR: "/app/data/outputs"
+  VIDEOFORGE_UPLOAD_DIR: "/app/data/uploads"
+  VIDEOFORGE_MAX_UPLOAD_MB: "512"
+  VIDEOFORGE_ACCESS_TOKEN_EXPIRE_MINUTES: "1440"
+  VIDEOFORGE_ENGINES: "mock,minimax_h3,wan,cogvideo,hunyuan,openai_compatible"
+  VIDEOFORGE_CORS_ORIGINS: "https://videoforge.example.com"
+  MINIMAX_API_BASE: "https://api.minimaxi.com"
+  WAN_API_BASE: "https://dashscope.aliyuncs.com"
+  COGVIDEO_API_BASE: "https://open.bigmodel.cn"
+  HUNYUAN_API_BASE: "https://api.hunyuan.cloud.tencent.com"

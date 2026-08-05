@@ -1,0 +1,63 @@
+# Note: for production persistence use a cloud managed PostgreSQL (RDS/CloudSQL)
+# or install the postgres-operator. This manifest is for a demo single-instance.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: postgres
+  namespace: videoforge
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: postgres
+  template:
+    metadata:
+      labels:
+        app: postgres
+    spec:
+      containers:
+        - name: postgres
+          image: postgres:16-alpine
+          env:
+            - name: POSTGRES_USER
+              value: "videoforge"
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: videoforge-secrets
+                  key: VIDEOFORGE_DB_PASSWORD
+            - name: POSTGRES_DB
+              value: "videoforge"
+          ports:
+            - containerPort: 5432
+          volumeMounts:
+            - name: data
+              mountPath: /var/lib/postgresql/data
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: videoforge-postgres
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: postgres
+  namespace: videoforge
+spec:
+  selector:
+    app: postgres
+  ports:
+    - port: 5432
+      targetPort: 5432
+  type: ClusterIP
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: videoforge-postgres
+  namespace: videoforge
+spec:
+  accessModes: ["ReadWriteOnce"]
+  resources:
+    requests:
+      storage: 20Gi

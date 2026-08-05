@@ -1,0 +1,97 @@
+# VideoForge Studio - Full stack compose
+# Usage: docker compose -f docker/docker-compose.yml up -d
+name: videoforge
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: ${VIDEOFORGE_DB_USER:-videoforge}
+      POSTGRES_PASSWORD: ${VIDEOFORGE_DB_PASSWORD:-videoforge}
+      POSTGRES_DB: ${VIDEOFORGE_DB_NAME:-videoforge}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${VIDEOFORGE_DB_USER:-videoforge}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
+  redis:
+    image: redis:7-alpine
+    command: redis-server --appendonly yes
+    volumes:
+      - redisdata:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+
+  api:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile.api
+    environment: &appenv
+      VIDEOFORGE_ENV: production
+      VIDEOFORGE_DEBUG: "false"
+      VIDEOFORGE_SECRET_KEY: ${VIDEOFORGE_SECRET_KEY:?set VIDEOFORGE_SECRET_KEY}
+      VIDEOFORGE_DB_URL: postgresql+psycopg2://${VIDEOFORGE_DB_USER:-videoforge}:${VIDEOFORGE_DB_PASSWORD:-videoforge}@postgres:5432/${VIDEOFORGE_DB_NAME:-videoforge}
+      VIDEOFORGE_DB_HOST: postgres
+      VIDEOFORGE_DB_PORT: "5432"
+      VIDEOFORGE_REDIS_HOST: redis
+      VIDEOFORGE_REDIS_URL: redis://redis:6379/0
+      VIDEOFORGE_CELERY_BROKER_URL: redis://redis:6379/0
+      VIDEOFORGE_CELERY_RESULT_BACKEND: redis://redis:6379/0
+      VIDEOFORGE_OUTPUT_DIR: /app/data/outputs
+      VIDEOFORGE_UPLOAD_DIR: /app/data/uploads
+      MINIMAX_API_KEY: ${MINIMAX_API_KEY:-}
+      WAN_API_KEY: ${WAN_API_KEY:-}
+      COGVIDEO_API_KEY: ${COGVIDEO_API_KEY:-}
+      HUNYUAN_API_KEY: ${HUNYUAN_API_KEY:-}
+    volumes:
+      - outputs:/app/data/outputs
+      - uploads:/app/data/uploads
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    ports:
+      - "8000:8000"
+    restart: unless-stopped
+
+  worker:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile.worker
+    environment: *appenv
+    volumes:
+      - outputs:/app/data/outputs
+      - uploads:/app/data/uploads
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      api:
+        condition: service_started
+    restart: unless-stopped
+
+  web:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile.web
+    depends_on:
+      - api
+    ports:
+      - "8080:80"
+    restart: unless-stopped
+
+volumes:
+  pgdata:
+  redisdata:
+  outputs:
+  uploads:

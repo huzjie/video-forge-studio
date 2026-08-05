@@ -1,0 +1,45 @@
+# VideoForge Studio - Runtime dependencies
+# Python >= 3.11
+
+# --- Web framework ---
+fastapi>=0.115.0
+uvicorn[standard]>=0.30.0
+python-multipart>=0.0.9
+
+# --- Validation & config ---
+pydantic>=2.7.0
+pydantic-settings>=2.3.0
+email-validator>=2.1.0
+python-dotenv>=1.0.1
+PyYAML>=6.0.1
+
+# --- Database ---
+sqlalchemy>=2.0.30
+alembic>=1.13.0
+psycopg2-binary>=2.9.9
+
+# --- Task queue ---
+celery>=5.4.0
+redis>=5.0.0
+
+# --- HTTP & LLM ---
+httpx>=0.27.0
+
+# --- Auth ---
+python-jose[cryptography]>=3.3.0
+passlib[bcrypt]>=1.7.4
+
+# --- Templates & text ---
+jinja2>=3.1.4
+
+# --- Observability ---
+prometheus-client>=0.20.0
+opentelemetry-api>=1.24.0
+opentelemetry-sdk>=1.24.0
+
+# --- Resilience ---
+tenacity>=8.2.3
+
+# --- CLI ---
+typer>=0.12.3
+rich>=13.7.0

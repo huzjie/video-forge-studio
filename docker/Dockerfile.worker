@@ -1,0 +1,25 @@
+# VideoForge Studio - Celery Worker Image
+FROM python:3.12-slim AS base
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    PIP_NO_CACHE_DIR=1 \
+    PIP_DISABLE_PIP_VERSION_CHECK=1
+
+WORKDIR /app
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    ffmpeg \
+    curl \
+    && rm -rf /var/lib/apt/lists/*
+
+FROM base AS builder
+COPY requirements.txt .
+RUN pip install --prefix=/install -r requirements.txt
+
+FROM base AS final
+COPY --from=builder /install /usr/local
+COPY src/ /app/src/
+COPY prompts/ /app/prompts/
+
+CMD ["celery", "-A", "videoforge.workers.celery_app", "worker", "-l", "info", "-Q", "default,generation,evaluation,cleanup", "--concurrency", "4"]

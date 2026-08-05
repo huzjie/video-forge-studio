@@ -1,0 +1,76 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: videoforge-api
+  namespace: videoforge
+  labels:
+    app: videoforge-api
+spec:
+  replicas: 2
+  strategy:
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 0
+  selector:
+    matchLabels:
+      app: videoforge-api
+  template:
+    metadata:
+      labels:
+        app: videoforge-api
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+      containers:
+        - name: api
+          image: ghcr.io/videoforge/video-forge-studio-api:latest
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 8000
+              name: http
+          envFrom:
+            - configMapRef:
+                name: videoforge-config
+            - secretRef:
+                name: videoforge-secrets
+          env:
+            - name: VIDEOFORGE_DB_URL
+              value: "postgresql+psycopg2://videoforge:$(VIDEOFORGE_DB_PASSWORD)@postgres:5432/videoforge"
+            - name: VIDEOFORGE_REDIS_URL
+              value: "redis://redis:6379/0"
+            - name: VIDEOFORGE_CELERY_BROKER_URL
+              value: "redis://redis:6379/0"
+            - name: VIDEOFORGE_CELERY_RESULT_BACKEND
+              value: "redis://redis:6379/0"
+          resources:
+            requests:
+              cpu: 500m
+              memory: 512Mi
+            limits:
+              cpu: "2"
+              memory: 2Gi
+          livenessProbe:
+            httpGet:
+              path: /api/v1/health/live
+              port: http
+            initialDelaySeconds: 20
+            periodSeconds: 15
+          readinessProbe:
+            httpGet:
+              path: /api/v1/health/ready
+              port: http
+            initialDelaySeconds: 10
+            periodSeconds: 10
+          volumeMounts:
+            - name: outputs
+              mountPath: /app/data/outputs
+            - name: uploads
+              mountPath: /app/data/uploads
+      volumes:
+        - name: outputs
+          persistentVolumeClaim:
+            claimName: videoforge-outputs
+        - name: uploads
+          persistentVolumeClaim:
+            claimName: videoforge-uploads

@@ -1,0 +1,57 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: videoforge-worker
+  namespace: videoforge
+  labels:
+    app: videoforge-worker
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: videoforge-worker
+  template:
+    metadata:
+      labels:
+        app: videoforge-worker
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+      containers:
+        - name: worker
+          image: ghcr.io/videoforge/video-forge-studio-worker:latest
+          imagePullPolicy: IfNotPresent
+          envFrom:
+            - configMapRef:
+                name: videoforge-config
+            - secretRef:
+                name: videoforge-secrets
+          env:
+            - name: VIDEOFORGE_DB_URL
+              value: "postgresql+psycopg2://videoforge:$(VIDEOFORGE_DB_PASSWORD)@postgres:5432/videoforge"
+            - name: VIDEOFORGE_REDIS_URL
+              value: "redis://redis:6379/0"
+            - name: VIDEOFORGE_CELERY_BROKER_URL
+              value: "redis://redis:6379/0"
+            - name: VIDEOFORGE_CELERY_RESULT_BACKEND
+              value: "redis://redis:6379/0"
+          resources:
+            requests:
+              cpu: 1
+              memory: 1Gi
+            limits:
+              cpu: "4"
+              memory: 4Gi
+          volumeMounts:
+            - name: outputs
+              mountPath: /app/data/outputs
+            - name: uploads
+              mountPath: /app/data/uploads
+      volumes:
+        - name: outputs
+          persistentVolumeClaim:
+            claimName: videoforge-outputs
+        - name: uploads
+          persistentVolumeClaim:
+            claimName: videoforge-uploads
