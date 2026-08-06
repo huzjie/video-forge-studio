@@ -10,6 +10,10 @@ env:
   REGISTRY: ghcr.io
   IMAGE_NAME: ${{ github.repository }}
 
+# P0-3 / OpenSSF Scorecard "Token-Permissions": least privilege at top level.
+permissions:
+  contents: read
+
 jobs:
   build:
     runs-on: ubuntu-latest
