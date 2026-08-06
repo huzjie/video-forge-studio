@@ -59,6 +59,27 @@ async def test_create_job_mock_engine(client) -> None:
 
 
 @pytest.mark.asyncio
+async def test_create_job_rejects_unsupported_resolution(client) -> None:
+    headers, project_id = await _setup(client)
+
+    resp = await client.post(
+        "/api/v1/jobs",
+        json={
+            "project_id": project_id,
+            "engine": "mock",
+            "prompt": "unsupported resolution",
+            "parameters": {"width": 1000, "height": 500},
+        },
+        headers=headers,
+    )
+
+    assert resp.status_code == 400
+    detail = resp.json()["detail"]
+    assert "Unsupported resolution 1000x500" in detail
+    assert "640x360" in detail
+
+
+@pytest.mark.asyncio
 async def test_videos_list_and_get(client) -> None:
     headers, project_id = await _setup(client)
 
