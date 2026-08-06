@@ -4,7 +4,9 @@ from __future__ import annotations
 from fastapi import APIRouter, status
 
 from videoforge.api.deps import CurrentUser, DbSession, PageParams
-from videoforge.api.errors import not_found
+from videoforge.api.errors import bad_request, not_found
+from videoforge.engines.base import ConfigurationError
+from videoforge.engines.registry import EngineRegistry
 from videoforge.schemas.common import Message, Page
 from videoforge.schemas.job import JobCreate, JobRead
 from videoforge.services.generation_service import GenerationService
@@ -19,6 +21,19 @@ async def create_job(
     session: DbSession,
 ) -> JobRead:
     """Submit a generation job; returns immediately with status queued."""
+    width = data.parameters.width
+    height = data.parameters.height
+    try:
+        engine = EngineRegistry().get(data.engine)
+        supported = engine.capabilities().supported_resolutions
+    except ConfigurationError:
+        raise bad_request(f"Unknown engine: {data.engine}") from None
+    if (width, height) not in supported:
+        sizes = ", ".join(f"{w}x{h}" for w, h in supported)
+        raise bad_request(
+            f"Unsupported resolution {width}x{height}. Supported resolutions: {sizes}"
+        )
+
     if data.project_id is not None:
         from videoforge.services.project_service import ProjectService
 
