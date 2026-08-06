@@ -8,6 +8,10 @@ on:
   schedule:
     - cron: "0 3 * * 1"
 
+# P0-3 / OpenSSF Scorecard "Token-Permissions": least privilege at top level.
+permissions:
+  contents: read
+
 jobs:
   analyze:
     name: Analyze
