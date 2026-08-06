@@ -1,8 +1,9 @@
 # VideoForge Studio - Web Frontend Image (multi-stage)
 FROM node:20-alpine AS builder
 WORKDIR /app
-COPY web/package.json web/package-lock.json* ./
-RUN npm ci || npm install
+# Lockfile may be absent; use npm install (npm ci requires a lockfile).
+COPY web/package.json ./
+RUN npm install && npm install -D @types/node
 COPY web/ .
 RUN npm run build
 
