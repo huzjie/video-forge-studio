@@ -191,3 +191,8 @@ pip install -r requirements-dev.txt && pytest -q
 ```
 
 Licensed under [Apache-2.0](LICENSE).
+---
+
+## ⭐ Star History
+
+[![Star History Chart](https://api.star-history.com/svg?repos=huzjie/video-forge-studio&type=Date)](https://star-history.com/#huzjie/video-forge-studio&Date)
